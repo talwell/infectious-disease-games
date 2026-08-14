@@ -211,21 +211,65 @@
     }
 
     @media (max-width: 650px) {
-        .grid {
-            grid-template-columns: repeat(2, 1fr);
-        }
-
-        .group-words {
-            grid-template-columns: repeat(2, 1fr);
+        .game {
+            padding: 20px 10px 35px;
         }
 
         h1 {
             font-size: 32px;
         }
 
-        .word {
-            min-height: 75px;
+        .subtitle {
             font-size: 15px;
+        }
+
+        .instructions {
+            padding: 12px 14px;
+            font-size: 14px;
+        }
+
+        .stats {
+            gap: 14px;
+            font-size: 14px;
+        }
+
+        .grid {
+            gap: 6px;
+        }
+
+        .word {
+            min-height: 65px;
+            font-size: 11px;
+            padding: 6px 4px;
+        }
+
+        .group-title {
+            padding: 10px 12px;
+            font-size: 15px;
+        }
+
+        .group-words {
+            padding: 10px 12px;
+            gap: 5px;
+        }
+
+        .group-word {
+            font-size: 11px;
+            padding: 4px;
+        }
+
+        button.action {
+            padding: 11px 20px;
+            font-size: 15px;
+        }
+
+        .win {
+            padding: 18px 14px;
+        }
+
+        .win h2 {
+            font-size: 21px;
+            line-height: 1.4;
         }
     }
 </style>
@@ -451,7 +495,7 @@ function checkSelection() {
     if (triedCombos.includes(comboKey)) {
 
         message.textContent =
-            "כבר ניסיתם את הצירוף הזה קודם";
+            "כבר ניסיתם את הצירוף הזה קודם.";
 
         message.className = "message wrong";
 
