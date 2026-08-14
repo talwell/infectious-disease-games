@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מה הקשר? – משחק מיקרוביולוגיה</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: Arial, "Segoe UI", sans-serif;
+        background: #f5f5f2;
+        color: #222;
+        display: flex;
+        justify-content: center;
+    }
+
+    .game {
+        width: min(900px, 95vw);
+        padding: 30px 15px 50px;
+    }
+
+    header {
+        text-align: center;
+        margin-bottom: 25px;
+    }
+
+    h1 {
+        font-size: 42px;
+        margin: 0 0 8px;
+        font-weight: 800;
+    }
+
+    .subtitle {
+        font-size: 18px;
+        color: #666;
+        margin-bottom: 20px;
+    }
+
+    .instructions {
+        background: white;
+        border-radius: 12px;
+        padding: 15px 20px;
+        margin-bottom: 20px;
+        text-align: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    }
+
+    .stats {
+        display: flex;
+        justify-content: center;
+        gap: 25px;
+        margin: 15px 0;
+        font-weight: bold;
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .word {
+        min-height: 90px;
+        border: none;
+        border-radius: 10px;
+        background: white;
+        box-shadow: 0 3px 7px rgba(0,0,0,.12);
+        font-size: 17px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: .15s;
+        padding: 10px;
+    }
+
+    .word:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 12px rgba(0,0,0,.18);
+    }
+
+    .word.selected {
+        background: #555;
+        color: white;
+        transform: scale(.97);
+    }
+
+    .word.disabled {
+        cursor: default;
+    }
+
+    .controls {
+        text-align: center;
+        margin: 20px 0;
+    }
+
+    button.action {
+        border: none;
+        border-radius: 25px;
+        padding: 13px 30px;
+        margin: 5px;
+        font-size: 17px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    #checkBtn {
+        background: #222;
+        color: white;
+    }
+
+    #checkBtn:disabled {
+        background: #bbb;
+        cursor: not-allowed;
+    }
+
+    #shuffleBtn {
+        background: #e2e2df;
+        color: #222;
+    }
+
+    #resetBtn {
+        background: #e2e2df;
+        color: #222;
+    }
+
+    .message {
+        min-height: 35px;
+        text-align: center;
+        font-size: 18px;
+        font-weight: bold;
+        margin: 10px 0 20px;
+    }
+
+    .message.correct {
+        color: #247a3d;
+    }
+
+    .message.wrong {
+        color: #b3261e;
+    }
+
+    .group {
+        margin-bottom: 12px;
+        border-radius: 12px;
+        overflow: hidden;
+        animation: appear .3s ease;
+    }
+
+    .group-title {
+        padding: 12px 18px;
+        font-size: 18px;
+        font-weight: 800;
+    }
+
+    .group-words {
+        background: white;
+        padding: 12px 18px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+    }
+
+    .group-word {
+        text-align: center;
+        font-weight: bold;
+        padding: 7px;
+    }
+
+    /* צבעים שונים לקבוצות */
+    .g1 .group-title {
+        background: #f4d35e;
+    }
+
+    .g2 .group-title {
+        background: #7fc8a9;
+    }
+
+    .g3 .group-title {
+        background: #7aa7d9;
+    }
+
+    .g4 .group-title {
+        background: #d99ac5;
+    }
+
+    .win {
+        text-align: center;
+        background: #222;
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-top: 25px;
+        animation: appear .4s ease;
+    }
+
+    .win h2 {
+        margin-top: 0;
+        font-size: 30px;
+    }
+
+    @keyframes appear {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media (max-width: 650px) {
+        .grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .group-words {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        h1 {
+            font-size: 32px;
+        }
+
+        .word {
+            min-height: 75px;
+            font-size: 15px;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+    <header>
+        <h1>Bacterle</h1>
+        <div class="subtitle">משחק מחלות זיהומיות</div>
+    </header>
+
+    <div class="instructions">
+        <strong>מצאו את ארבע הקבוצות.</strong><br>
+        בחרו בכל פעם ארבע מילים שיש ביניהן קשר.
+    </div>
+
+    <div class="stats">
+        <span>ניסיונות: <span id="attempts">0</span></span>
+        <span>קבוצות שנמצאו: <span id="found">0</span>/4</span>
+    </div>
+
+    <div id="solvedGroups"></div>
+
+    <div id="grid" class="grid"></div>
+
+    <div id="message" class="message"></div>
+
+    <div class="controls">
+        <button id="checkBtn" class="action" disabled>בדיקה</button>
+        <button id="shuffleBtn" class="action">ערבוב</button>
+        <button id="resetBtn" class="action">התחלה מחדש</button>
+    </div>
+
+    <div id="win"></div>
+
+</div>
+
+<script>
+
+/* ==========================================
+   המשחק
+   ========================================== */
+
+const groups = [
+    {
+        id: 1,
+        title: "מחלות שהטיפול בהן הוא דוקסילין",
+        words: [
+            "Chlamydia",
+            "Brucella",
+            "Rickettsia",
+            "Q fever"
+        ]
+    },
+    {
+        id: 2,
+        title: "חיסונים חיים מוחלשים",
+        words: [
+            "MMR",
+            "Varicella",
+            "Yellow fever",
+            "Oral polio vaccine"
+        ]
+    },
+    {
+        id: 3,
+        title: "תרופות שמכסות Pseudomonas",
+        words: [
+            "Ciprofloxacin",
+            "Ceftazidime",
+            "Gentamicin",
+            "Piperacillin"
+        ]
+    },
+    {
+        id: 4,
+        title: "תרופות שמכסות אנארובים",
+        words: [
+            "Augmentin",
+            "Metronidazole",
+            "Chloramphenicol",
+            "Clindamycin"
+        ]
+    }
+];
+
+let words = [];
+let selected = [];
+let solved = [];
+let attempts = 0;
+
+const grid = document.getElementById("grid");
+const checkBtn = document.getElementById("checkBtn");
+const shuffleBtn = document.getElementById("shuffleBtn");
+const resetBtn = document.getElementById("resetBtn");
+const message = document.getElementById("message");
+const attemptsEl = document.getElementById("attempts");
+const foundEl = document.getElementById("found");
+const solvedGroups = document.getElementById("solvedGroups");
+const win = document.getElementById("win");
+
+
+/* ערבוב */
+function shuffle(array) {
+    const arr = [...array];
+
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+
+    return arr;
+}
+
+
+/* הכנת המשחק */
+function initialize() {
+    words = groups.flatMap(group =>
+        group.words.map(word => ({
+            word,
+            groupId: group.id
+        }))
+    );
+
+    words = shuffle(words);
+    selected = [];
+    solved = [];
+    attempts = 0;
+
+    message.textContent = "";
+    message.className = "message";
+    win.innerHTML = "";
+
+    updateStats();
+    renderSolved();
+    renderGrid();
+}
+
+
+/* הצגת המילים */
+function renderGrid() {
+
+    grid.innerHTML = "";
+
+    const remaining = words.filter(
+        item => !solved.includes(item.groupId)
+    );
+
+    remaining.forEach((item, index) => {
+
+        const button = document.createElement("button");
+
+        button.className = "word";
+        button.textContent = item.word;
+        button.dataset.index = index;
+
+        if (selected.includes(item.word)) {
+            button.classList.add("selected");
+        }
+
+        button.onclick = () => selectWord(item.word);
+
+        grid.appendChild(button);
+    });
+
+    checkBtn.disabled = selected.length !== 4;
+}
+
+
+/* בחירת מילה */
+function selectWord(word) {
+
+    if (selected.includes(word)) {
+        selected = selected.filter(w => w !== word);
+    }
+    else {
+
+        if (selected.length >= 4) {
+            return;
+        }
+
+        selected.push(word);
+    }
+
+    message.textContent = "";
+    message.className = "message";
+
+    renderGrid();
+}
+
+
+/* בדיקה */
+function checkSelection() {
+
+    if (selected.length !== 4) {
+        return;
+    }
+
+    attempts++;
+
+    const selectedItems = words.filter(
+        item => selected.includes(item.word)
+    );
+
+    const groupIds = [...new Set(
+        selectedItems.map(item => item.groupId)
+    )];
+
+    if (groupIds.length === 1) {
+
+        const groupId = groupIds[0];
+
+        if (!solved.includes(groupId)) {
+
+            solved.push(groupId);
+
+            const group = groups.find(
+                g => g.id === groupId
+            );
+
+            message.textContent = "נכון! מצאתם קבוצה.";
+            message.className = "message correct";
+
+            selected = [];
+
+            updateStats();
+            renderSolved();
+            renderGrid();
+
+            if (solved.length === 4) {
+                showWin();
+            }
+        }
+
+    } else {
+
+        message.textContent =
+            "לא הפעם… ארבע המילים אינן שייכות לאותה קבוצה.";
+
+        message.className = "message wrong";
+
+        selected = [];
+
+        updateStats();
+        renderGrid();
+    }
+}
+
+
+/* הצגת קבוצות שנמצאו */
+function renderSolved() {
+
+    solvedGroups.innerHTML = "";
+
+    solved.forEach(groupId => {
+
+        const group = groups.find(
+            g => g.id === groupId
+        );
+
+        const div = document.createElement("div");
+
+        div.className = `group g${group.id}`;
+
+        div.innerHTML = `
+            <div class="group-title">
+                ${group.title}
+            </div>
+
+            <div class="group-words">
+                ${group.words.map(word =>
+                    `<div class="group-word">${word}</div>`
+                ).join("")}
+            </div>
+        `;
+
+        solvedGroups.appendChild(div);
+    });
+}
+
+
+/* סטטיסטיקה */
+function updateStats() {
+
+    attemptsEl.textContent = attempts;
+    foundEl.textContent = solved.length;
+}
+
+
+/* ערבוב */
+shuffleBtn.onclick = () => {
+
+    words = shuffle(words);
+
+    selected = [];
+
+    message.textContent = "";
+    message.className = "message";
+
+    renderGrid();
+};
+
+
+/* בדיקה */
+checkBtn.onclick = checkSelection;
+
+
+/* התחלה מחדש */
+resetBtn.onclick = initialize;
+
+
+/* סיום */
+function showWin() {
+
+    win.innerHTML = `
+        <div class="win">
+            <h2>🎉 כל הכבוד!</h2>
+            <p>
+                מצאתם את כל ארבע הקבוצות.
+            </p>
+            <p>
+                סיימתם את המשחק ב־${attempts} ניסיונות.
+            </p>
+            <button
+                class="action"
+                style="background:white;color:#222;"
+                onclick="initialize()">
+                לשחק שוב
+            </button>
+        </div>
+    `;
+}
+
+
+/* הפעלה ראשונית */
+initialize();
+
+</script>
+
+</body>
+</html>
