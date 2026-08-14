@@ -124,11 +124,6 @@
         color: #222;
     }
 
-    #resetBtn {
-        background: #e2e2df;
-        color: #222;
-    }
-
     .message {
         min-height: 35px;
         text-align: center;
@@ -195,7 +190,7 @@
         color: white;
         border-radius: 15px;
         padding: 25px;
-        margin-top: 25px;
+        margin-top: 8px;
         animation: appear .4s ease;
     }
 
@@ -246,12 +241,12 @@
     </header>
 
     <div class="instructions">
-        <strong>מצאו את ארבע הקבוצות.</strong><br>
-        בחרו בכל פעם ארבע מילים שיש ביניהן קשר.
+        <strong>מצאו את ארבע הקבוצות</strong><br>
+        בחרו בכל פעם ארבע מילים שיש ביניהן קשר
     </div>
 
     <div class="stats">
-        <span>ניסיונות: <span id="attempts">0</span></span>
+        <span>כשלונות: <span id="attempts">0</span>/<span id="maxAttempts">5</span></span>
         <span>קבוצות שנמצאו: <span id="found">0</span>/4</span>
     </div>
 
@@ -264,7 +259,6 @@
     <div class="controls">
         <button id="checkBtn" class="action" disabled>בדיקה</button>
         <button id="shuffleBtn" class="action">ערבוב</button>
-        <button id="resetBtn" class="action">התחלה מחדש</button>
     </div>
 
     <div id="win"></div>
@@ -320,15 +314,20 @@ const groups = [
     }
 ];
 
+const MAX_ATTEMPTS = 5;
+
 let words = [];
 let selected = [];
 let solved = [];
 let attempts = 0;
+let failCount = 0;
+let gameOver = false;
+let triedCombos = [];
 
 const grid = document.getElementById("grid");
 const checkBtn = document.getElementById("checkBtn");
 const shuffleBtn = document.getElementById("shuffleBtn");
-const resetBtn = document.getElementById("resetBtn");
+const controls = document.querySelector(".controls");
 const message = document.getElementById("message");
 const attemptsEl = document.getElementById("attempts");
 const foundEl = document.getElementById("found");
@@ -362,6 +361,9 @@ function initialize() {
     selected = [];
     solved = [];
     attempts = 0;
+    failCount = 0;
+    gameOver = false;
+    triedCombos = [];
 
     message.textContent = "";
     message.className = "message";
@@ -394,17 +396,29 @@ function renderGrid() {
             button.classList.add("selected");
         }
 
-        button.onclick = () => selectWord(item.word);
+        if (gameOver) {
+            button.classList.add("disabled");
+            button.disabled = true;
+        } else {
+            button.onclick = () => selectWord(item.word);
+        }
 
         grid.appendChild(button);
     });
 
-    checkBtn.disabled = selected.length !== 4;
+    checkBtn.disabled = gameOver || selected.length !== 4;
+    controls.style.display = gameOver ? "none" : "block";
+    grid.style.display = gameOver ? "none" : "grid";
+    message.style.display = gameOver ? "none" : "block";
 }
 
 
 /* בחירת מילה */
 function selectWord(word) {
+
+    if (gameOver) {
+        return;
+    }
 
     if (selected.includes(word)) {
         selected = selected.filter(w => w !== word);
@@ -432,7 +446,19 @@ function checkSelection() {
         return;
     }
 
-    attempts++;
+    const comboKey = [...selected].sort().join("|");
+
+    if (triedCombos.includes(comboKey)) {
+
+        message.textContent =
+            "כבר ניסיתם את הצירוף הזה קודם";
+
+        message.className = "message wrong";
+
+        return;
+    }
+
+    triedCombos.push(comboKey);
 
     const selectedItems = words.filter(
         item => selected.includes(item.word)
@@ -454,31 +480,70 @@ function checkSelection() {
                 g => g.id === groupId
             );
 
-            message.textContent = "נכון! מצאתם קבוצה.";
+            message.textContent = "נכון! מצאתם קבוצה";
             message.className = "message correct";
 
             selected = [];
+
+            if (solved.length === 4) {
+                gameOver = true;
+                message.textContent = "";
+                message.className = "message";
+            }
 
             updateStats();
             renderSolved();
             renderGrid();
 
             if (solved.length === 4) {
-                showWin();
+                showWin(failCount);
             }
         }
 
     } else {
 
-        message.textContent =
-            "לא הפעם… ארבע המילים אינן שייכות לאותה קבוצה.";
+        attempts++;
+        failCount++;
 
-        message.className = "message wrong";
+        const counts = {};
 
-        selected = [];
+        groupIds.forEach(id => {
+            counts[id] = selectedItems.filter(
+                item => item.groupId === id
+            ).length;
+        });
 
-        updateStats();
-        renderGrid();
+        const nearMiss = Object.values(counts).some(
+            count => count === 3
+        );
+
+        const wrongText = nearMiss
+            ? "כמעט... שלוש מתוך ארבע"
+            : "לא הפעם… ארבע המילים אינן שייכות לאותה קבוצה";
+
+        if (attempts >= MAX_ATTEMPTS) {
+
+            message.textContent = "";
+            message.className = "message";
+
+            selected = [];
+            gameOver = true;
+
+            updateStats();
+            renderGrid();
+            showLose();
+
+        } else {
+
+            message.textContent = wrongText;
+
+            message.className = "message wrong";
+
+            selected = [];
+
+            updateStats();
+            renderGrid();
+        }
     }
 }
 
@@ -541,28 +606,48 @@ shuffleBtn.onclick = () => {
 checkBtn.onclick = checkSelection;
 
 
-/* התחלה מחדש */
-resetBtn.onclick = initialize;
-
-
 /* סיום */
-function showWin() {
+function showWin(failCount) {
+
+    let title;
+
+    if (failCount === 0) {
+        title = "מדהים! אתם מומחים למחלות זיהומיות";
+    } else if (failCount >= 1 && failCount <= 3) {
+        title = "כל הכבוד! פתרתם את החידה";
+    } else {
+        title = "ניצלתם ברגע האחרון!";
+    }
 
     win.innerHTML = `
         <div class="win">
-            <h2>🎉 כל הכבוד!</h2>
-            <p>
-                מצאתם את כל ארבע הקבוצות.
-            </p>
-            <p>
-                סיימתם את המשחק ב־${attempts} ניסיונות.
-            </p>
-            <button
-                class="action"
-                style="background:white;color:#222;"
-                onclick="initialize()">
-                לשחק שוב
-            </button>
+            <h2>🎉 ${title}</h2>
+        </div>
+    `;
+}
+
+
+/* הפסד – פתרון החידה */
+function showLose() {
+
+    const trueFound = solved.length;
+
+    const remainingGroups = groups.filter(
+        g => !solved.includes(g.id)
+    );
+
+    remainingGroups.forEach(group => {
+        solved.push(group.id);
+    });
+
+    updateStats();
+    foundEl.textContent = trueFound;
+    renderSolved();
+    renderGrid();
+
+    win.innerHTML = `
+        <div class="win" style="background:#b3261e;">
+            <h2>😕 לא הצלחתם הפעם, נא לחזור על הרוטציה במחלות זיהומיות</h2>
         </div>
     `;
 }
