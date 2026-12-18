@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>השרשרת - משחק מחלות זיהומיות</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@900&family=Heebo:wght@400;500;700&display=swap');
+
+    :root {
+      --bg-color: #f7f6f2;
+      --card-bg: #ffffff;
+      --ink-black: #121212;
+      --muted-gray: #666666;
+      --border-light: #dcdad3;
+      --haaretz-teal: #0b5d69;
+      --haaretz-teal-light: #e6f2f4;
+      --correct-green: #1e7e34;
+      --correct-bg: #e8f5e9;
+      --wrong-red: #c62828;
+      --wrong-bg: #ffebee;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--ink-black);
+      font-family: 'Heebo', sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: var(--card-bg);
+      max-width: 680px;
+      width: 100%;
+      border-top: 4px solid var(--ink-black);
+      border-bottom: 1px solid var(--border-light);
+      border-left: 1px solid var(--border-light);
+      border-right: 1px solid var(--border-light);
+      padding: 28px 24px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+    }
+
+    header {
+      text-align: center;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kicker {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--haaretz-teal);
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 2.3rem;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      color: var(--muted-gray);
+      line-height: 1.4;
+    }
+
+    .chain-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 28px;
+    }
+
+    .node {
+      width: 100%;
+      max-width: 380px;
+      min-height: 46px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      font-weight: 700;
+      direction: ltr;
+      text-align: center;
+      padding: 8px 14px;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .node.anchor {
+      background-color: var(--ink-black);
+      color: #ffffff;
+      border: 2px solid var(--ink-black);
+    }
+
+    .node.slot {
+      background-color: #faf9f6;
+      border: 2px dashed #b5b2a8;
+      color: var(--muted-gray);
+      cursor: pointer;
+    }
+
+    .node.slot:hover {
+      border-color: var(--haaretz-teal);
+      background-color: var(--haaretz-teal-light);
+    }
+
+    .node.slot.filled {
+      background-color: var(--haaretz-teal-light);
+      border: 2px solid var(--haaretz-teal);
+      color: var(--ink-black);
+    }
+
+    .node.slot.correct {
+      background-color: var(--correct-bg);
+      border: 2px solid var(--correct-green);
+      color: var(--correct-green);
+    }
+
+    .node.slot.wrong {
+      background-color: var(--wrong-bg);
+      border: 2px solid var(--wrong-red);
+      color: var(--wrong-red);
+    }
+
+    .connector {
+      width: 2px;
+      height: 14px;
+      background-color: #b5b2a8;
+    }
+
+    .bank-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted-gray);
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .word-bank {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      direction: ltr;
+      margin-bottom: 28px;
+      padding: 16px;
+      background-color: #faf9f6;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+    }
+
+    .word-tile {
+      background-color: #ffffff;
+      border: 1px solid #c4c1b8;
+      border-bottom-width: 3px;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.98rem;
+      font-weight: 500;
+      color: var(--ink-black);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.1s, background-color 0.15s;
+    }
+
+    .word-tile:hover:not(.used) {
+      background-color: var(--haaretz-teal-light);
+      border-color: var(--haaretz-teal);
+      transform: translateY(-1px);
+    }
+
+    .word-tile.used {
+      opacity: 0.35;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: 'Heebo', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 10px 22px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    .btn-check {
+      background-color: var(--haaretz-teal);
+      color: #ffffff;
+    }
+
+    .btn-clear {
+      background-color: #e4e2da;
+      color: var(--ink-black);
+    }
+
+    .btn-reveal {
+      background-color: transparent;
+      border: 1px solid var(--muted-gray);
+      color: var(--muted-gray);
+    }
+
+    .feedback {
+      margin-top: 20px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 1.05rem;
+      min-height: 28px;
+    }
+
+    .explanation {
+      display: none;
+      margin-top: 20px;
+      padding: 16px;
+      background-color: #f2f1ec;
+      border-right: 4px solid var(--haaretz-teal);
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+
+    .explanation h3 {
+      margin-bottom: 8px;
+      font-size: 1rem;
+    }
+
+    .explanation ul {
+      padding-right: 18px;
+    }
+
+    .explanation li {
+      margin-bottom: 6px;
+    }
+
+    .en-term {
+      direction: ltr;
+      display: inline-block;
+      font-weight: 700;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <div class="kicker">מחלות זיהומיות • אתגר קליני</div>
+      <h1>השרשרת</h1>
+      <p class="subtitle">
+        סדרו 5 מונחים מתוך המאגר ברצף הגיוני המחבר בין מונח הפתיחה למונח הסיום.<br />
+        לחצו על מונח במאגר כדי לשבץ אותו בחוליה הפנויה הבאה, או לחצו על חוליה כדי להסירה.
+      </p>
+    </header>
+
+    <div class="chain-wrapper" id="chain">
+      <div class="node anchor">meningoencephalitis</div>
+      <div class="connector"></div>
+      <div class="node slot" data-index="0">1</div>
+      <div class="connector"></div>
+      <div class="node slot" data-index="1">2</div>
+      <div class="connector"></div>
+      <div class="node slot" data-index="2">3</div>
+      <div class="connector"></div>
+      <div class="node slot" data-index="3">4</div>
+      <div class="connector"></div>
+      <div class="node slot" data-index="4">5</div>
+      <div class="connector"></div>
+      <div class="node anchor">contact isolation</div>
+    </div>
+
+    <div class="bank-title">מאגר מונחים (5 נכונים, 5 מסיחים):</div>
+    <div class="word-bank" id="wordBank"></div>
+
+    <div class="controls">
+      <button class="btn-check" onclick="checkSolution()">בדיקת תשובה</button>
+      <button class="btn-clear" onclick="resetBoard()">ניקוי הלוח</button>
+      <button class="btn-reveal" onclick="revealSolution()">הצג פתרון</button>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="explanation" id="explanation">
+      <h3>הסבר הקשרים בשרשרת:</h3>
+      <ul>
+        <li><span class="en-term">Meningoencephalitis &rarr; West Nile Fever</span>: קדחת מערב הנילוס עלולה להסתבך במחלה
+          נוירו-אינבזיבית ולגרום למנינגואנצפליטיס.</li>
+        <li><span class="en-term">West Nile Fever &rarr; Dengue</span>: שתיהן מחלות ויראליות ממשפחת ה-Flaviviridae
+          המועברות על ידי יתושים (Arboviruses).</li>
+        <li><span class="en-term">Dengue &rarr; Thrombocytopenia</span>: טרומבוציטופניה (ירידה בטסיות) היא ממצא מעבדתי
+          מרכזי ומאפיין של קדחת דנגי.</li>
+        <li><span class="en-term">Thrombocytopenia &rarr; Linezolid</span>: טיפול ממושך בלינזוליד עלול לגרום לדיכוי מח עצם
+          ובפרט לטרומבוציטופניה.</li>
+        <li><span class="en-term">Linezolid &rarr; MRSA</span>: לינזוליד היא אנטיביוטיקת בחירה לטיפול בזיהומי MRSA (כולל
+          דלקת ריאות וזיהומי עור).</li>
+        <li><span class="en-term">MRSA &rarr; Contact Isolation</span>: נשאות או זיהום ב-MRSA מחייבים בידוד מגע למניעת
+          הדבקה צולבת בבית החולים.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    const correctSequence = [
+      "West Nile Fever",
+      "Dengue",
+      "Thrombocytopenia",
+      "Linezolid",
+      "MRSA"
+    ];
+
+    const distractors = [
+      "Aedes Aegypti",
+      "Daptomycin",
+      "Listeria",
+      "Droplet Precautions",
+      "Hand Hygiene"
+    ];
+
+    let allWords = [];
+    let currentSlots = [null, null, null, null, null];
+
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function initGame() {
+      allWords = shuffle([...correctSequence, ...distractors]);
+      renderBank();
+      renderSlots();
+    }
+
+    function renderBank() {
+      const bankEl = document.getElementById("wordBank");
+      bankEl.innerHTML = "";
+      allWords.forEach((word) => {
+        const tile = document.createElement("div");
+        tile.className = "word-tile" + (currentSlots.includes(word) ? " used" : "");
+        tile.textContent = word;
+        tile.onclick = () => selectWord(word);
+        bankEl.appendChild(tile);
+      });
+    }
+
+    function renderSlots() {
+      const slotEls = document.querySelectorAll(".node.slot");
+      slotEls.forEach((el, idx) => {
+        el.classList.remove("filled", "correct", "wrong");
+        if (currentSlots[idx]) {
+          el.textContent = currentSlots[idx];
+          el.classList.add("filled");
+        } else {
+          el.textContent = idx + 1;
+        }
+        el.onclick = () => removeSlot(idx);
+      });
+    }
+
+    function selectWord(word) {
+      const emptyIndex = currentSlots.indexOf(null);
+      if (emptyIndex === -1) return;
+      currentSlots[emptyIndex] = word;
+      clearFeedback();
+      renderSlots();
+      renderBank();
+    }
+
+    function removeSlot(index) {
+      if (!currentSlots[index]) return;
+      currentSlots[index] = null;
+      clearFeedback();
+      renderSlots();
+      renderBank();
+    }
+
+    function clearFeedback() {
+      const feedbackEl = document.getElementById("feedback");
+      feedbackEl.textContent = "";
+      feedbackEl.style.color = "";
+    }
+
+    function checkSolution() {
+      const feedbackEl = document.getElementById("feedback");
+      if (currentSlots.includes(null)) {
+        feedbackEl.textContent = "יש למלא את כל 5 החוליות לפני הבדיקה.";
+        feedbackEl.style.color = "#b26a00";
+        return;
+      }
+      const slotEls = document.querySelectorAll(".node.slot");
+      let allCorrect = true;
+      currentSlots.forEach((word, idx) => {
+        slotEls[idx].classList.remove("filled", "correct", "wrong");
+        if (word === correctSequence[idx]) {
+          slotEls[idx].classList.add("correct");
+        } else {
+          slotEls[idx].classList.add("wrong");
+          allCorrect = false;
+        }
+      });
+      if (allCorrect) {
+        feedbackEl.textContent = "כל הכבוד! השרשרת הושלמה בהצלחה.";
+        feedbackEl.style.color = "var(--correct-green)";
+        document.getElementById("explanation").style.display = "block";
+      } else {
+        feedbackEl.textContent = "חלק מהחוליות אינן במקומן הנכון. לחצו על חוליה כדי להסיר ולנסות שוב.";
+        feedbackEl.style.color = "var(--wrong-red)";
+      }
+    }
+
+    function resetBoard() {
+      currentSlots = [null, null, null, null, null];
+      document.getElementById("explanation").style.display = "none";
+      clearFeedback();
+      renderSlots();
+      renderBank();
+    }
+
+    function revealSolution() {
+      currentSlots = [...correctSequence];
+      renderSlots();
+      renderBank();
+      const slotEls = document.querySelectorAll(".node.slot");
+      slotEls.forEach((el) => {
+        el.classList.remove("filled", "wrong");
+        el.classList.add("correct");
+      });
+      const feedbackEl = document.getElementById("feedback");
+      feedbackEl.textContent = "הפתרון המלא מוצג לפניכם.";
+      feedbackEl.style.color = "var(--haaretz-teal)";
+      document.getElementById("explanation").style.display = "block";
+    }
+
+    initGame();
+  </script>
+</body>
+
+</html>
