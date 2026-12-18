@@ -231,6 +231,22 @@
       color: var(--muted-gray);
     }
 
+    .btn-reveal.locked {
+      display: none;
+    }
+
+    .attempts {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--muted-gray);
+    }
+
+    .attempts strong {
+      color: var(--wrong-red);
+    }
+
     .feedback {
       margin-top: 20px;
       text-align: center;
@@ -297,21 +313,23 @@
       <div class="node anchor">contact isolation</div>
     </div>
 
-    <div class="bank-title">מאגר מונחים (5 נכונים, 5 מסיחים):</div>
+    <div class="bank-title">מאגר מונחים:</div>
     <div class="word-bank" id="wordBank"></div>
 
     <div class="controls">
       <button class="btn-check" onclick="checkSolution()">בדיקת תשובה</button>
       <button class="btn-clear" onclick="resetBoard()">ניקוי הלוח</button>
-      <button class="btn-reveal" onclick="revealSolution()">הצג פתרון</button>
+      <button class="btn-reveal locked" id="revealBtn" onclick="revealSolution()">הצג פתרון</button>
     </div>
+
+    <div class="attempts" id="attempts"></div>
 
     <div class="feedback" id="feedback"></div>
 
     <div class="explanation" id="explanation">
       <h3>הסבר הקשרים בשרשרת:</h3>
       <ul>
-        <li><span class="en-term">Meningoencephalitis &rarr; West Nile Fever</span>: קדחת מערב הנילוס עלולה להסתבך במחלה
+        <li><span class="en-term">Meningoencephalitis &rarr; West Nile fever</span>: קדחת מערב הנילוס עלולה להסתבך במחלה
           נוירו-אינבזיבית ולגרום למנינגואנצפליטיס.</li>
         <li><span class="en-term">West Nile Fever &rarr; Dengue</span>: שתיהן מחלות ויראליות ממשפחת ה-Flaviviridae
           המועברות על ידי יתושים (Arboviruses).</li>
@@ -321,7 +339,7 @@
           ובפרט לטרומבוציטופניה.</li>
         <li><span class="en-term">Linezolid &rarr; MRSA</span>: לינזוליד היא אנטיביוטיקת בחירה לטיפול בזיהומי MRSA (כולל
           דלקת ריאות וזיהומי עור).</li>
-        <li><span class="en-term">MRSA &rarr; Contact Isolation</span>: נשאות או זיהום ב-MRSA מחייבים בידוד מגע למניעת
+        <li><span class="en-term">MRSA &rarr; Contact isolation</span>: נשאות או זיהום ב-MRSA מחייבים בידוד מגע למניעת
           הדבקה צולבת בבית החולים.</li>
       </ul>
     </div>
@@ -329,7 +347,7 @@
 
   <script>
     const correctSequence = [
-      "West Nile Fever",
+      "West Nile fever",
       "Dengue",
       "Thrombocytopenia",
       "Linezolid",
@@ -337,15 +355,31 @@
     ];
 
     const distractors = [
-      "Aedes Aegypti",
+      "Aedes aegypti",
       "Daptomycin",
       "Listeria",
-      "Droplet Precautions",
-      "Hand Hygiene"
+      "Droplet precautions",
+      "Hand hygiene"
     ];
 
     let allWords = [];
     let currentSlots = [null, null, null, null, null];
+    let failedAttempts = 0;
+    const triedAttempts = new Set();
+    const MAX_FAILS_BEFORE_REVEAL = 4;
+
+    function updateAttempts() {
+      const attemptsEl = document.getElementById("attempts");
+      const revealBtn = document.getElementById("revealBtn");
+      if (failedAttempts >= MAX_FAILS_BEFORE_REVEAL) {
+        revealBtn.classList.remove("locked");
+        attemptsEl.innerHTML = "ניסיונות כושלים: <strong>" + failedAttempts + "</strong>";
+      } else {
+        revealBtn.classList.add("locked");
+        attemptsEl.innerHTML = "ניסיונות כושלים: <strong>" + failedAttempts + "</strong> מתוך " +
+          MAX_FAILS_BEFORE_REVEAL;
+      }
+    }
 
     function shuffle(array) {
       const arr = [...array];
@@ -360,6 +394,7 @@
       allWords = shuffle([...correctSequence, ...distractors]);
       renderBank();
       renderSlots();
+      updateAttempts();
     }
 
     function renderBank() {
@@ -434,8 +469,17 @@
         feedbackEl.style.color = "var(--correct-green)";
         document.getElementById("explanation").style.display = "block";
       } else {
-        feedbackEl.textContent = "חלק מהחוליות אינן במקומן הנכון. לחצו על חוליה כדי להסיר ולנסות שוב.";
-        feedbackEl.style.color = "var(--wrong-red)";
+        const attemptKey = currentSlots.join("|");
+        if (triedAttempts.has(attemptKey)) {
+          feedbackEl.textContent = "כבר ניסיתם את הסידור הזה. נסו סידור אחר.";
+          feedbackEl.style.color = "#b26a00";
+        } else {
+          triedAttempts.add(attemptKey);
+          failedAttempts++;
+          updateAttempts();
+          feedbackEl.textContent = "חלק מהחוליות אינן במקומן הנכון. לחצו על חוליה כדי להסיר ולנסות שוב.";
+          feedbackEl.style.color = "var(--wrong-red)";
+        }
       }
     }
 
