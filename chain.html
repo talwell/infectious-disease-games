@@ -247,6 +247,16 @@
       color: var(--wrong-red);
     }
 
+    .container.game-over .node.slot,
+    .container.game-over .word-tile {
+      pointer-events: none;
+      cursor: default;
+    }
+
+    .container.game-over .controls {
+      display: none;
+    }
+
     .feedback {
       margin-top: 20px;
       text-align: center;
@@ -298,7 +308,7 @@
     </header>
 
     <div class="chain-wrapper" id="chain">
-      <div class="node anchor">meningoencephalitis</div>
+      <div class="node anchor">Meningoencephalitis</div>
       <div class="connector"></div>
       <div class="node slot" data-index="0">1</div>
       <div class="connector"></div>
@@ -310,7 +320,7 @@
       <div class="connector"></div>
       <div class="node slot" data-index="4">5</div>
       <div class="connector"></div>
-      <div class="node anchor">contact isolation</div>
+      <div class="node anchor">Contact isolation</div>
     </div>
 
     <div class="bank-title">מאגר מונחים:</div>
@@ -329,17 +339,17 @@
     <div class="explanation" id="explanation">
       <h3>הסבר הקשרים בשרשרת:</h3>
       <ul>
-        <li><span class="en-term">Meningoencephalitis &rarr; West Nile fever</span>: קדחת מערב הנילוס עלולה להסתבך במחלה
+        <li><span class="en-term">:Meningoencephalitis &rarr; West Nile fever</span> קדחת מערב הנילוס עלולה להסתבך במחלה
           נוירו-אינבזיבית ולגרום למנינגואנצפליטיס.</li>
-        <li><span class="en-term">West Nile Fever &rarr; Dengue</span>: שתיהן מחלות ויראליות ממשפחת ה-Flaviviridae
+        <li><span class="en-term">:West Nile Fever &rarr; Dengue</span> שתיהן מחלות ויראליות ממשפחת ה-Flaviviridae
           המועברות על ידי יתושים (Arboviruses).</li>
-        <li><span class="en-term">Dengue &rarr; Thrombocytopenia</span>: טרומבוציטופניה (ירידה בטסיות) היא ממצא מעבדתי
+        <li><span class="en-term">:Dengue &rarr; Thrombocytopenia</span> טרומבוציטופניה (ירידה בטסיות) היא ממצא מעבדתי
           מרכזי ומאפיין של קדחת דנגי.</li>
-        <li><span class="en-term">Thrombocytopenia &rarr; Linezolid</span>: טיפול ממושך בלינזוליד עלול לגרום לדיכוי מח עצם
+        <li><span class="en-term">:Thrombocytopenia &rarr; Linezolid</span> טיפול ממושך בלינזוליד עלול לגרום לדיכוי מח עצם
           ובפרט לטרומבוציטופניה.</li>
-        <li><span class="en-term">Linezolid &rarr; MRSA</span>: לינזוליד היא אנטיביוטיקת בחירה לטיפול בזיהומי MRSA (כולל
+        <li><span class="en-term">:Linezolid &rarr; MRSA</span> לינזוליד היא אנטיביוטיקת בחירה לטיפול בזיהומי MRSA (כולל
           דלקת ריאות וזיהומי עור).</li>
-        <li><span class="en-term">MRSA &rarr; Contact isolation</span>: נשאות או זיהום ב-MRSA מחייבים בידוד מגע למניעת
+        <li><span class="en-term">:MRSA &rarr; Contact isolation</span> נשאות או זיהום ב-MRSA מחייבים בידוד מגע למניעת
           הדבקה צולבת בבית החולים.</li>
       </ul>
     </div>
@@ -365,6 +375,7 @@
     let allWords = [];
     let currentSlots = [null, null, null, null, null];
     let failedAttempts = 0;
+    let gameOver = false;
     const triedAttempts = new Set();
     const MAX_FAILS_BEFORE_REVEAL = 4;
 
@@ -388,6 +399,11 @@
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
       return arr;
+    }
+
+    function lockGame() {
+      gameOver = true;
+      document.querySelector(".container").classList.add("game-over");
     }
 
     function initGame() {
@@ -424,6 +440,7 @@
     }
 
     function selectWord(word) {
+      if (gameOver) return;
       const emptyIndex = currentSlots.indexOf(null);
       if (emptyIndex === -1) return;
       currentSlots[emptyIndex] = word;
@@ -433,7 +450,7 @@
     }
 
     function removeSlot(index) {
-      if (!currentSlots[index]) return;
+      if (gameOver || !currentSlots[index]) return;
       currentSlots[index] = null;
       clearFeedback();
       renderSlots();
@@ -447,6 +464,7 @@
     }
 
     function checkSolution() {
+      if (gameOver) return;
       const feedbackEl = document.getElementById("feedback");
       if (currentSlots.includes(null)) {
         feedbackEl.textContent = "יש למלא את כל 5 החוליות לפני הבדיקה.";
@@ -468,6 +486,7 @@
         feedbackEl.textContent = "כל הכבוד! השרשרת הושלמה בהצלחה.";
         feedbackEl.style.color = "var(--correct-green)";
         document.getElementById("explanation").style.display = "block";
+        lockGame();
       } else {
         const attemptKey = currentSlots.join("|");
         if (triedAttempts.has(attemptKey)) {
@@ -484,6 +503,7 @@
     }
 
     function resetBoard() {
+      if (gameOver) return;
       currentSlots = [null, null, null, null, null];
       document.getElementById("explanation").style.display = "none";
       clearFeedback();
@@ -492,6 +512,7 @@
     }
 
     function revealSolution() {
+      if (gameOver) return;
       currentSlots = [...correctSequence];
       renderSlots();
       renderBank();
@@ -504,6 +525,7 @@
       feedbackEl.textContent = "הפתרון המלא מוצג לפניכם.";
       feedbackEl.style.color = "var(--haaretz-teal)";
       document.getElementById("explanation").style.display = "block";
+      lockGame();
     }
 
     initGame();
